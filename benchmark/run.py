@@ -18,7 +18,7 @@ from toolbox.registry import DEFAULT_TOOLS, Toolbox, add_arguments as add_tool_a
 from rich.console import Console
 from rich.progress import track
 
-from . import ecg_qa
+from .ecg_qa import data as ecg_qa
 from .config import parse_args, save_settings
 from .data import append, iter_rows, load_cases, prepare_ecg, response_text
 from .plot import ecg_png

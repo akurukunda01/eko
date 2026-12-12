@@ -12,9 +12,9 @@ from pathlib import Path
 
 from rich.console import Console
 
-from . import ecg_qa
-from .config import parse_args, save_settings
-from .data import append, iter_rows
+from . import data as ecg_qa
+from ..config import parse_args, save_settings
+from ..data import append, iter_rows
 
 console = Console(highlight=False)
 
