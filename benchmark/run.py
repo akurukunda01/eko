@@ -207,9 +207,12 @@ def show_turn(case, turn):
 def load_benchmark(args):
     if args.benchmark == "ecg-mtd":
         return load_cases(args.dataset, args.split, args.max_samples)
+    # Native tool calling has no done marker.
+    end_marker = "" if args.paradigm == "native" else core.DONE_MARKER
     return ecg_qa.load_cases(
         args.dataset, args.split, wording=args.wording, question_types=args.question_types,
-        questions=args.questions, normal_ranges=args.normal_ranges, max_samples=args.max_samples)
+        questions=args.questions, normal_ranges=args.normal_ranges, end_marker=end_marker,
+        max_samples=args.max_samples)
 
 
 def run_case(case, ecg_dir, factory, tools, args):

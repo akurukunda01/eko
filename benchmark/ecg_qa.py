@@ -53,8 +53,11 @@ def add_arguments(parser):
 
 
 def load_cases(root, split, *, wording, question_types, questions,
-               normal_ranges=False, max_samples=None):
-    """Return one single-turn case per selected question, in sample ID order."""
+               normal_ranges=False, end_marker="", max_samples=None):
+    """Return one single-turn case per selected question, in sample ID order.
+
+    end_marker is the text the agent must write after its answer line, if any.
+    """
     if wording not in WORDINGS:
         raise ValueError(f"--wording must be one of: {', '.join(WORDINGS)}")
     if questions not in QUESTION_SETS:
@@ -80,7 +83,7 @@ def load_cases(root, split, *, wording, question_types, questions,
                 continue
             if sampled is not None and row["sample_id"] not in sampled:
                 continue
-            cases.append(_case(row, options[row["template_id"]], normal_ranges))
+            cases.append(_case(row, options[row["template_id"]], normal_ranges, end_marker))
     cases.sort(key=lambda case: int(case["case_id"]))
     return cases[:max_samples]
 
@@ -116,7 +119,7 @@ def _sample_ids(root):
     return {int(line) for line in (root / SAMPLE_FILE).read_text().split()}
 
 
-def _case(row, options, normal_ranges):
+def _case(row, options, normal_ranges, end_marker):
     (ecg_id,) = row["ecg_id"]
     question = row["question"]
     if normal_ranges and row["attribute_type"] == NUMERIC:
@@ -125,7 +128,7 @@ def _case(row, options, normal_ranges):
         "case_id": str(row["sample_id"]),
         # ECG-Agent's preprocessing names PTB-XL record 25 HR25.mat.
         "ecg_file": f"HR{ecg_id}.mat",
-        "user_turns": [_prompt(question, options, row["question_type"])],
+        "user_turns": [_prompt(question, options, row["question_type"], end_marker)],
         "question_type": row["question_type"],
         "attribute_type": row["attribute_type"],
         "template_id": row["template_id"],
@@ -134,9 +137,10 @@ def _case(row, options, normal_ranges):
     }
 
 
-def _prompt(question, options, question_type):
+def _prompt(question, options, question_type, end_marker):
     listed = "\n".join(f"- {option}" for option in options)
-    answer_format = (f'Give your final answer on its own line as "{ANSWER_PREFIX} <option>", '
+    closing = f", then {end_marker}" if end_marker else ""
+    answer_format = (f'End your answer with the line "{ANSWER_PREFIX} <option>"{closing}, '
                      "using the exact option text.")
     if question_type != ONE_ANSWER_TYPE:
         answer_format += f' If several apply, separate them with "{ANSWER_SEPARATOR} ".'
