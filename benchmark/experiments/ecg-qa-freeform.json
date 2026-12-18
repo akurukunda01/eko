@@ -1,7 +1,5 @@
 {
-  "split": "test",
-  "wording": "paraphrased",
-  "questions": "sampled",
+  "dataset": "benchmark/ecg_qa/test.json",
   "run": {
     "benchmark": "ecg-qa",
     "paradigm": "freeform",

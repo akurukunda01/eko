@@ -26,9 +26,6 @@ from .plot import ecg_png
 console = Console(highlight=False)
 PARADIGMS = ("codeact", "native", "freeform")
 BENCHMARKS = ("ecg-mtd", "ecg-qa")
-
-# Recorded only for ECG-QA runs, so existing ECG-MTD outputs keep their settings.
-ECG_QA_SETTINGS = ("benchmark", "wording", "question_types", "questions", "normal_ranges")
 INSTRUCTION = """You are a world-renowned cardiac electrophysiologist. Respond directly to the user's latest question. Keep the answers concise. Interpret findings when relevant.
 ECG: record.mat with {leads}.
 The file contains waveforms, not findings. {tool_instruction}
@@ -209,10 +206,7 @@ def load_benchmark(args):
         return load_cases(args.dataset, args.split, args.max_samples)
     # Native tool calling has no done marker.
     end_marker = "" if args.paradigm == "native" else core.DONE_MARKER
-    return ecg_qa.load_cases(
-        args.dataset, args.split, wording=args.wording, question_types=args.question_types,
-        questions=args.questions, normal_ranges=args.normal_ranges, end_marker=end_marker,
-        max_samples=args.max_samples)
+    return ecg_qa.load_cases(args.dataset, end_marker=end_marker, max_samples=args.max_samples)
 
 
 def run_case(case, ecg_dir, factory, tools, args):
@@ -294,10 +288,7 @@ def main():
                         help="Output tokens per model step (ECG-Agent default: 512)")
     parser.add_argument("--benchmark", choices=BENCHMARKS, default=BENCHMARKS[0],
                         help="ecg-mtd dialogues (default), or ecg-qa questions with --dataset "
-                             "set to an ecg-qa checkout")
-    ecg_qa.add_arguments(parser)
-    parser.add_argument("--normal-ranges", action=argparse.BooleanOptionalAction, default=False,
-                        help="Add ECG-QA's normal ranges to its numeric questions")
+                             "set to the ECG-QA test file")
     parser.add_argument("--paradigm", choices=PARADIGMS, default="codeact",
                         help="Agent paradigm: codeact (Python + toolbox), native (JSON tool calling), "
                              "or freeform (Python without ECG toolbox)")
@@ -341,9 +332,9 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     settings = {key: value for key, value in vars(args).items() if key not in ("config", "output")}
+    # Recorded only for ECG-QA runs, so existing ECG-MTD outputs keep their settings.
     if args.benchmark != "ecg-qa":
-        for key in ECG_QA_SETTINGS:
-            del settings[key]
+        del settings["benchmark"]
     prompt_template = (NATIVE_SYSTEM if args.paradigm == "native"
                        else instruction(tools, "{leads}", "{query}", paradigm=args.paradigm))
     settings.update(history="generated", temperature=0.0, instruction=prompt_template)

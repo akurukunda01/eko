@@ -18,10 +18,6 @@ from ..data import append, iter_rows
 
 console = Console(highlight=False)
 
-# Response settings that select the questions; scoring must load the same ones.
-QUESTION_SETTINGS = ("dataset", "split", "wording", "question_types", "questions")
-
-
 def score(case, response):
     """Compare one response's answer line with the reference answer set."""
     row = {"id": case["case_id"], "question_type": case["question_type"],
@@ -106,22 +102,18 @@ def check_settings(parser, args):
     settings = json.loads(path.read_text())
     if settings.get("benchmark") != "ecg-qa":
         parser.error(f"{args.responses} is not an ECG-QA run")
-    changed = [key for key in QUESTION_SETTINGS if settings.get(key) != getattr(args, key)]
-    if changed:
-        parser.error(f"Response settings differ: {', '.join(changed)}")
+    if settings.get("dataset") != args.dataset:
+        parser.error(f"{args.responses} was generated from {settings.get('dataset')}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--responses", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    ecg_qa.add_arguments(parser)
     args = parse_args(parser, "score")
     check_settings(parser, args)
     try:
-        cases = ecg_qa.load_cases(
-            args.dataset, args.split, wording=args.wording, question_types=args.question_types,
-            questions=args.questions, max_samples=args.max_samples)
+        cases = ecg_qa.load_cases(args.dataset, max_samples=args.max_samples)
     except ValueError as error:
         parser.error(str(error))
 
