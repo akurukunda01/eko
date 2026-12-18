@@ -140,30 +140,35 @@ See [toolbox/README.md](toolbox/README.md) to add or ablate tools in regular and
 ## ECG-QA
 
 [ECG-QA](https://github.com/Jwoo5/ecg-qa) asks questions about PTB-XL ECGs, each with a
-fixed set of answer options. Eko runs its single-ECG test questions with the same tools
-and paradigms, and scores them by exact match.
-
-Check out the test questions:
-
-```bash
-git clone --filter=blob:none --no-checkout https://github.com/Jwoo5/ecg-qa ~/data/ecg-qa
-cd ~/data/ecg-qa
-git sparse-checkout set --no-cone \
-  /ecgqa/ptbxl/paraphrased/test/ /ecgqa/ptbxl/template/test/ \
-  /ecgqa/ptbxl/answers_for_each_template.csv /llm_modeling/examples/sampled_ecgqa_ids.txt
-git checkout 73386bb
-```
+fixed set of answer options. Eko runs the test questions in `benchmark/ecg_qa/test.json`
+with the same tools and paradigms, and scores them by exact match.
 
 Run and score from the repository root.
 
 ```bash
 uv run python -m benchmark.run --config benchmark/experiments/ecg-qa-codeact.json \
-  --dataset ~/data/ecg-qa --ecg-dir <mat_files> --model <model> \
+  --ecg-dir <mat_files> --model <model> \
   --classifier-checkpoint <checkpoint> --delineator-checkpoint <checkpoint>
 
-uv run python -m benchmark.ecg_qa.score --config benchmark/experiments/ecg-qa-codeact.json \
-  --dataset ~/data/ecg-qa
+uv run python -m benchmark.ecg_qa.score --config benchmark/experiments/ecg-qa-codeact.json
 ```
 
-The default questions are the 4,102 single-ECG ones in the 10% test sample the ECG-QA
-authors used for their LLM experiments. Pass `--questions all` for all 41,093.
+The test questions are from [OpenTSLM](https://arxiv.org/abs/2510.02410)'s ECG-QA-CoT
+test set.
+
+To rebuild the test file from ECG-QA commit `73386bb` and OpenTSLM's `ecg_qa_cot_test.csv`:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/Jwoo5/ecg-qa ~/data/ecg-qa
+cd ~/data/ecg-qa
+git sparse-checkout set --no-cone \
+  /ecgqa/ptbxl/template/test/ /ecgqa/ptbxl/answers_for_each_template.csv
+git checkout 73386bb
+```
+
+Then, from the repository root:
+
+```bash
+uv run python -m benchmark.ecg_qa.prepare --ecg-qa ~/data/ecg-qa \
+  --opentslm ecg_qa_cot_test.csv --output benchmark/ecg_qa/test.json
+```
