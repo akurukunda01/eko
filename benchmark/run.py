@@ -332,9 +332,6 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     settings = {key: value for key, value in vars(args).items() if key not in ("config", "output")}
-    # Recorded only for ECG-QA runs, so existing ECG-MTD outputs keep their settings.
-    if args.benchmark != "ecg-qa":
-        del settings["benchmark"]
     prompt_template = (NATIVE_SYSTEM if args.paradigm == "native"
                        else instruction(tools, "{leads}", "{query}", paradigm=args.paradigm))
     settings.update(history="generated", temperature=0.0, instruction=prompt_template)
@@ -343,10 +340,7 @@ def main():
     if args.ecg_image:
         settings["image_prompt"] = IMAGE_PROMPT
     save_settings(args.output, settings)
-    try:
-        cases = load_benchmark(args)
-    except ValueError as error:
-        parser.error(str(error))
+    cases = load_benchmark(args)
     previous = {row["case_id"]: row.get("status") for row in iter_rows(args.output, missing_ok=True)}
     factory = providers.factory(args.provider, args.model, args.max_tokens, sglang_url=args.sglang_url)
     completed = failed = skipped = 0
